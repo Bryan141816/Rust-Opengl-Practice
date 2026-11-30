@@ -58,21 +58,32 @@ pub struct OpenGLRendererBackend {
     textures: HashMap<TextureHandle, OpenGLTexture>,
     environment: Option<TextureHandle>,
     render_data: RenderData,
+    skybox_shader: OpenGLShader,
+    skybox_vao: glow::NativeVertexArray,
 }
 impl OpenGLRendererBackend {
     pub unsafe fn new(gl: glow::Context) -> Self {
         unsafe {
             gl.enable(glow::DEPTH_TEST);
         }
+        let skybox_shader = OpenGLShader::new(&gl, &ShaderSource {
+            vertex: include_str!("../../../../shaders/skybox.vert").to_owned(),
+            fragment: include_str!("../../../../shaders/skybox.frag").to_owned(),
+        }).expect("Failed to compile skybox shader");
+
+        let skybox_vao = gl
+            .create_vertex_array()
+            .expect("Failed to create skybox vertex array");
 
         Self {
             gl,
-
             shaders: HashMap::new(),
             meshes: HashMap::new(),
             textures: HashMap::new(),
             environment: None,
-            render_data: RenderData::default()
+            skybox_shader,
+            skybox_vao,
+            render_data: RenderData::default(),
         }
     }
 
@@ -331,11 +342,53 @@ impl OpenGLRendererBackend {
             });
         }
     }
+       unsafe fn render_skybox(&self, camera: &PreparedCamera) {
+        const ENVIRONMENT_TEXTURE_UNIT: u32 = 5;
+
+        let Some(handle) = self.environment else {
+            return;
+        };
+
+        unsafe {
+            let texture = self.textures
+                .get(&handle)
+                .expect("Environment texture not uploaded to GPU");
+
+            self.skybox_shader.bind(&self.gl);
+            self.skybox_shader.set_int(
+                &self.gl,
+                "environmentMap",
+                ENVIRONMENT_TEXTURE_UNIT as i32,
+            );
+            self.skybox_shader.set_mat4(
+                &self.gl,
+                "inverseProjection",
+                &camera.projection.inverse(),
+            );
+            self.skybox_shader.set_mat4(
+                &self.gl,
+                "inverseView",
+                &camera.view.inverse(),
+            );
+            texture.bind(&self.gl, ENVIRONMENT_TEXTURE_UNIT);
+
+            self.gl.disable(glow::CULL_FACE);
+            self.gl.depth_mask(false);
+            self.gl.depth_func(glow::LEQUAL);
+            self.gl.bind_vertex_array(Some(self.skybox_vao));
+            self.gl.draw_arrays(glow::TRIANGLES, 0, 3);
+            self.gl.bind_vertex_array(None);
+            self.gl.depth_func(glow::LESS);
+            self.gl.depth_mask(true);
+        }
+    }
    unsafe fn _render(&mut self, scene: &Scene, assets: &AssetManager) {
     self.prepare(scene);
 
     let camera = self.render_data.camera.as_ref().unwrap();
-
+    unsafe {
+            self.render_skybox(camera);
+        }
     for object in self.render_data.meshes.iter() {
         let material = assets
             .get_material(object.material)

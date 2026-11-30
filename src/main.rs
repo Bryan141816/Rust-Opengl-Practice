@@ -113,7 +113,7 @@ fn main() {
 
     engine
         .load_gltf_into_scene(
-            "assets/models/ellen_joe_zzz.glb",
+            "assets/models/DamagedHelmet.glb",
             &mut scene,
             root_id,
             shader,
