@@ -1,7 +1,11 @@
 use glow::HasContext;
-use crate::engine::texture::Texture;
+use crate::engine::texture::{Texture, TextureFormat};
+
 pub struct OpenGLTexture {
     pub id: glow::NativeTexture,
+
+    /// Highest mip level index, used by the environment shader.
+    pub max_mip: i32,
 }
 
 impl OpenGLTexture {
@@ -16,15 +20,24 @@ impl OpenGLTexture {
 
             gl.bind_texture(glow::TEXTURE_2D, Some(id));
 
+            let (internal_format, format, data_type) = match texture.format {
+                TextureFormat::Rgba8 => {
+                    (glow::RGBA as i32, glow::RGBA, glow::UNSIGNED_BYTE)
+                }
+                TextureFormat::Rgba32F => {
+                    (glow::RGBA32F as i32, glow::RGBA, glow::FLOAT)
+                }
+            };
+
             gl.tex_image_2d(
                 glow::TEXTURE_2D,
                 0,
-                glow::RGBA as i32,
+                internal_format,
                 texture.width as i32,
                 texture.height as i32,
                 0,
-                glow::RGBA,
-                glow::UNSIGNED_BYTE,
+                format,
+                data_type,
                 glow::PixelUnpackData::Slice(Some(&texture.data)),
             );
 
@@ -58,8 +71,12 @@ impl OpenGLTexture {
 
             gl.bind_texture(glow::TEXTURE_2D, None);
 
+            let max_dimension = texture.width.max(texture.height).max(1);
+            let max_mip = (max_dimension as f32).log2().floor() as i32;
+
             Self {
                 id,
+                max_mip,
             }
         }
     }

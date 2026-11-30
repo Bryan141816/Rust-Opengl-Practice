@@ -1,10 +1,7 @@
-use glam::{EulerRot, Quat, Vec3};
+use glam::{EulerRot, Quat, Vec3, camera};
 
 use crate::engine::{
-    Application,
-    input::Key,
-    scene::Scene,
-    window::Window,
+    Application, input::Key, scene::Scene, time::Time, window::Window,
 };
 
 const CAMERA_SENSITIVITY: f32 = 0.1;
@@ -19,13 +16,59 @@ impl Application for MyApp {
         &mut self,
         scene: &mut Scene,
         window: &mut dyn Window,
-        delta_time: f32,
+        time: &Time
     ) {
-    let camera_id = scene.active_camera.clone();
+        
+        let rotation_speed = 5.0; // radians per second
+        let delta_time = time.delta_time();
+        window.set_title(&format!("FPS: {:.0}", time.fps()));
+        
+        // {
+        //     let mut light = scene.find_node_mut("FrontLight").unwrap();
 
-    let camera = scene.find_node_mut(&camera_id).unwrap();
+        //     let new_rotation = light.transform.rotation
+        //         * Quat::from_rotation_y(rotation_speed * delta_time);
 
+        //     light.transform.set_rotation(new_rotation);
+        // }
+        if let Some(mut model) = scene.find_node_mut("Character_Model") {
+            let rotation_speed = 2.0;
+            let rotation_amount = rotation_speed * delta_time;
+
+            let mut rotation = Quat::IDENTITY;
+
+            if window.is_key_pressed(Key::Left) {
+                rotation *= Quat::from_rotation_y(rotation_amount);
+            }
+
+            if window.is_key_pressed(Key::Right) {
+                rotation *= Quat::from_rotation_y(-rotation_amount);
+            }
+
+            if window.is_key_pressed(Key::Up) {
+                rotation *= Quat::from_rotation_x(rotation_amount);
+            }
+
+            if window.is_key_pressed(Key::Down) {
+                rotation *= Quat::from_rotation_x(-rotation_amount);
+            }
+
+            model.transform.rotation *= rotation;
+        }
+        if window.is_key_pressed(Key::Num1) {
+            scene.set_active_camera("FrontCamera");
+        }
+        if window.is_key_pressed(Key::Num2) {
+            scene.set_active_camera("BackCamera");
+        }
+        if window.is_key_pressed(Key::Num3) {
+            scene.set_active_camera("LeftCamera");
+        }
+        if window.is_key_pressed(Key::Num4) {
+            scene.set_active_camera("RightCamera");
+        }
         let mouse = window.mouse_delta();
+        let mut camera = scene.find_node_mut(&scene.active_camera).unwrap();
 
         let (mut yaw, mut pitch, _roll) = camera.transform.rotation.to_euler(EulerRot::YXZ);
 

@@ -91,36 +91,61 @@ impl LightUniforms {
 
                 Light::Spot(light) => {
                     let prefix = format!("spotLights[{}]", spot_count);
+
                     unsafe {
                         shader.set_vec3(
                             gl,
                             &format!("{}.position", prefix),
                             position,
                         );
+
                         shader.set_vec3(
                             gl,
                             &format!("{}.direction", prefix),
                             direction,
                         );
+
                         shader.set_vec3(
                             gl,
                             &format!("{}.color", prefix),
                             light.color,
                         );
+
                         shader.set_float(
                             gl,
                             &format!("{}.intensity", prefix),
                             light.intensity,
                         );
+
                         shader.set_float(
                             gl,
                             &format!("{}.cutOff", prefix),
                             light.cut_off,
                         );
+
                         shader.set_float(
                             gl,
                             &format!("{}.outerCutOff", prefix),
                             light.outer_cut_off,
+                        );
+
+                        // Attenuation
+                        shader.set_float(
+                            gl,
+                            &format!("{}.constant", prefix),
+                            light.constant,
+                        );
+
+                        shader.set_float(
+                            gl,
+                            &format!("{}.linear", prefix),
+                            light.linear,
+                        );
+
+                        shader.set_float(
+                            gl,
+                            &format!("{}.quadratic", prefix),
+                            light.quadratic,
                         );
                     }
 

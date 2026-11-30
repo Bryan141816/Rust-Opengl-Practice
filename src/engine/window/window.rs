@@ -6,6 +6,7 @@ pub trait Window {
 
     fn set_should_close(&mut self, value: bool);
     
+    fn set_title (&mut self, title: &String);
     fn poll_events(&mut self);
 
     fn swap_buffers(&mut self);

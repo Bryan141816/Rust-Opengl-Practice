@@ -36,6 +36,18 @@ impl Transform {
         self.scale = scale;
         self
     }
+
+    pub fn set_position(&mut self, position: Vec3) {
+        self.position = position;
+    }
+
+    pub fn set_rotation(&mut self, rotation: Quat) {
+        self.rotation = rotation;
+    }
+
+    pub fn set_scale(&mut self, scale: Vec3)  {
+        self.scale = scale;
+    }
     pub fn direction(&self) -> Vec3 {
         (self.rotation * Vec3::NEG_Z).normalize()
     }

@@ -1,13 +1,15 @@
 
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec3, Vec4};
 use glow::HasContext;
+
 use crate::engine::shader::ShaderSource;
+
 pub struct OpenGLShader {
-    program: glow::NativeProgram
+    program: glow::NativeProgram,
 }
 
 impl OpenGLShader {
-        pub unsafe fn new(
+    pub unsafe fn new(
         gl: &glow::Context,
         source: &ShaderSource,
     ) -> Result<Self, String> {
@@ -41,11 +43,9 @@ impl OpenGLShader {
             let linked = gl.get_program_link_status(program);
             let info_log = gl.get_program_info_log(program);
 
-            // Detach the shaders after linking.
             gl.detach_shader(program, vertex_shader);
             gl.detach_shader(program, fragment_shader);
 
-            // Once linked, the program no longer needs the shader objects.
             gl.delete_shader(vertex_shader);
             gl.delete_shader(fragment_shader);
 
@@ -58,29 +58,30 @@ impl OpenGLShader {
         }
     }
 
-
     unsafe fn compile(
         gl: &glow::Context,
         shader_type: u32,
         source: &str,
     ) -> Result<glow::NativeShader, String> {
-        unsafe  {
-            let shader = gl.create_shader(shader_type)
-                .map_err(|error|error.to_string())?;
-            
+        unsafe {
+            let shader = gl
+                .create_shader(shader_type)
+                .map_err(|error| error.to_string())?;
+
             gl.shader_source(shader, source);
             gl.compile_shader(shader);
 
-            if !gl.get_shader_compile_status(shader){
+            if !gl.get_shader_compile_status(shader) {
                 let error = gl.get_shader_info_log(shader);
                 gl.delete_shader(shader);
 
-                return Err(format!("Shader compiliation failed: {}", error));
+                return Err(format!("Shader compilation failed: {}", error));
             }
 
             Ok(shader)
         }
     }
+
     pub unsafe fn bind(&self, gl: &glow::Context) {
         unsafe {
             gl.use_program(Some(self.program));
@@ -97,13 +98,33 @@ impl OpenGLShader {
             let location = gl.get_uniform_location(self.program, name);
 
             gl.uniform_3_f32(
-                location.as_ref(), 
-                value.x, 
-                value.y, 
-                value.z
+                location.as_ref(),
+                value.x,
+                value.y,
+                value.z,
             );
         }
     }
+
+    pub unsafe fn set_vec4(
+        &self,
+        gl: &glow::Context,
+        name: &str,
+        value: Vec4,
+    ) {
+        unsafe {
+            let location = gl.get_uniform_location(self.program, name);
+
+            gl.uniform_4_f32(
+                location.as_ref(),
+                value.x,
+                value.y,
+                value.z,
+                value.w,
+            );
+        }
+    }
+
     pub unsafe fn set_float(
         &self,
         gl: &glow::Context,
@@ -146,7 +167,7 @@ impl OpenGLShader {
     }
 
     pub unsafe fn destroy(&self, gl: &glow::Context) {
-        unsafe{
+        unsafe {
             gl.delete_program(self.program);
         }
     }

@@ -260,6 +260,9 @@ impl Window for GlfwWindow {
     fn should_close(&self) -> bool {
         self.window.should_close()
     }
+    fn set_title (&mut self, title: &String) {
+        self.window.set_title(title);
+    }
 
     fn set_should_close(&mut self, value: bool) {
         self.window.set_should_close(value);

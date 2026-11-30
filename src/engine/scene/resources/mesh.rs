@@ -1,4 +1,4 @@
-use glam::{Vec2, Vec3};
+use glam::{Vec2, Vec3, Vec4};
 
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]
@@ -6,6 +6,7 @@ pub struct Vertex {
     pub position: Vec3,
     pub normal: Vec3,
     pub tex_coords: Vec2,
+    pub tangent: Vec4,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
