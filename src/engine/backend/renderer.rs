@@ -9,5 +9,8 @@ pub trait Renderer {
     fn destroy(&mut self);
     fn upload_mesh(&mut self, handle: MeshHandle, mesh: &Mesh);
     fn upload_texture(&mut self, handle: TextureHandle, texture: &Texture);
+    /// Select the equirectangular texture sampled for image-based lighting.
+    /// Passing `None` uses the shader's neutral procedural environment.
+    fn set_environment(&mut self, texture: Option<TextureHandle>);
     fn upload_shader(&mut self, id: ShaderId, source: &ShaderSource);
 }

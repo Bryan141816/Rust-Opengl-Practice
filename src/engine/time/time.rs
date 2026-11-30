@@ -1,4 +1,5 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
 #[allow(dead_code)]
 pub struct Time {
     start_time: Instant,
@@ -6,7 +7,12 @@ pub struct Time {
     delta_time: f32,
     elapsed_time: f32,
     frame_count: u64,
+
+    fps: f32,
+    fps_timer: Instant,
+    fps_frame_count: u64,
 }
+
 #[allow(dead_code)]
 impl Time {
     pub fn new() -> Self {
@@ -18,6 +24,10 @@ impl Time {
             delta_time: 0.0,
             elapsed_time: 0.0,
             frame_count: 0,
+
+            fps: 0.0,
+            fps_timer: now,
+            fps_frame_count: 0,
         }
     }
 
@@ -34,6 +44,17 @@ impl Time {
 
         self.last_frame = now;
         self.frame_count += 1;
+        self.fps_frame_count += 1;
+
+        let fps_elapsed = now.duration_since(self.fps_timer);
+
+        if fps_elapsed >= Duration::from_millis(500) {
+            self.fps = self.fps_frame_count as f32
+                / fps_elapsed.as_secs_f32();
+
+            self.fps_frame_count = 0;
+            self.fps_timer = now;
+        }
     }
 
     pub fn delta_time(&self) -> f32 {
@@ -49,10 +70,6 @@ impl Time {
     }
 
     pub fn fps(&self) -> f32 {
-        if self.delta_time > 0.0 {
-            1.0 / self.delta_time
-        } else {
-            0.0
-        }
+        self.fps
     }
 }

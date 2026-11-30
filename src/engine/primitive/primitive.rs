@@ -1,4 +1,5 @@
-use glam::{Vec3, Vec2};
+
+use glam::{Vec2, Vec3, Vec4};
 use crate::engine::scene::resources::{Mesh, Vertex};
 
 #[allow(dead_code)]
@@ -16,9 +17,10 @@ pub enum Primitive {
         height: f32,
     },
 }
+
 impl Primitive {
     pub fn generate(&self) -> Mesh {
-        match &self {
+        match self {
             Primitive::Cube { size } => {
                 let mut vertices = Vec::new();
                 let mut indices = Vec::new();
@@ -90,11 +92,31 @@ impl Primitive {
                 for (normal, corners) in faces {
                     let base_index = vertices.len() as u32;
 
+                    // Calculate tangent from increasing U.
+                    let tangent = (corners[1] - corners[0]).normalize();
+
+                    // Calculate handedness using increasing V.
+                    let bitangent = corners[3] - corners[0];
+
+                    let handedness = if normal.cross(tangent).dot(bitangent) < 0.0 {
+                        -1.0
+                    } else {
+                        1.0
+                    };
+
+                    let tangent = Vec4::new(
+                        tangent.x,
+                        tangent.y,
+                        tangent.z,
+                        handedness,
+                    );
+
                     for (i, position) in corners.into_iter().enumerate() {
                         vertices.push(Vertex {
                             position,
                             normal,
                             tex_coords: face_uvs[i],
+                            tangent,
                         });
                     }
 
@@ -110,8 +132,16 @@ impl Primitive {
                 }
 
                 Mesh::new(vertices, indices)
-            },
-            Primitive::Sphere { radius, sectors, stacks } => {
+            }
+
+            Primitive::Sphere {
+                radius,
+                sectors,
+                stacks,
+            } => {
+                assert!(*sectors >= 3, "Sphere needs at least 3 sectors");
+                assert!(*stacks >= 2, "Sphere needs at least 2 stacks");
+
                 let mut vertices = Vec::new();
                 let mut indices = Vec::new();
 
@@ -128,25 +158,41 @@ impl Primitive {
                             * std::f32::consts::PI
                             / *sectors as f32;
 
-                        let x = xy * sector_angle.cos();
-                        let y = xy * sector_angle.sin();
+                        let cos_theta = sector_angle.cos();
+                        let sin_theta = sector_angle.sin();
 
-                        // Position
+                        let x = xy * cos_theta;
+                        let y = xy * sin_theta;
+
                         let position = Vec3::new(x, y, z);
-
-                        // Normal
                         let normal = position.normalize();
 
-                        // Texture coordinates
                         let u = j as f32 / *sectors as f32;
                         let v = i as f32 / *stacks as f32;
 
                         let tex_coords = Vec2::new(u, v);
 
+                        // Derivative along increasing U.
+                        let tangent = Vec3::new(
+                            -sin_theta,
+                            cos_theta,
+                            0.0,
+                        ).normalize();
+
+                        // Increasing V moves from north to south.
+                        // This sphere UV orientation has negative handedness.
+                        let tangent = Vec4::new(
+                            tangent.x,
+                            tangent.y,
+                            tangent.z,
+                            -1.0,
+                        );
+
                         vertices.push(Vertex {
                             position,
                             normal,
                             tex_coords,
+                            tangent,
                         });
                     }
                 }
@@ -171,33 +217,44 @@ impl Primitive {
                 }
 
                 Mesh::new(vertices, indices)
-            },
+            }
+
             Primitive::Plane { width, height } => {
                 let half_width = *width / 2.0;
                 let half_height = *height / 2.0;
 
                 let normal = Vec3::Y;
 
+                // Increasing U follows positive X.
+                // Increasing V follows positive Z.
+                let tangent = Vec4::new(
+                    1.0, 0.0, 0.0, -1.0,
+                );
+
                 let vertices = vec![
                     Vertex {
                         position: Vec3::new(-half_width, 0.0, -half_height),
                         normal,
                         tex_coords: Vec2::new(0.0, 0.0),
+                        tangent,
                     },
                     Vertex {
                         position: Vec3::new(-half_width, 0.0, half_height),
                         normal,
                         tex_coords: Vec2::new(0.0, 1.0),
+                        tangent,
                     },
                     Vertex {
                         position: Vec3::new(half_width, 0.0, half_height),
                         normal,
                         tex_coords: Vec2::new(1.0, 1.0),
+                        tangent,
                     },
                     Vertex {
                         position: Vec3::new(half_width, 0.0, -half_height),
                         normal,
                         tex_coords: Vec2::new(1.0, 0.0),
+                        tangent,
                     },
                 ];
 

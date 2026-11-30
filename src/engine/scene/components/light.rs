@@ -19,8 +19,13 @@ pub struct PointLight {
 pub struct SpotLight {
     pub color: Vec3,
     pub intensity: f32,
+
     pub cut_off: f32,
     pub outer_cut_off: f32,
+
+    pub constant: f32,
+    pub linear: f32,
+    pub quadratic: f32,
 }
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
@@ -57,8 +62,13 @@ impl Light {
         Self::Spot(SpotLight {
             color,
             intensity,
+
             cut_off: cut_off.to_radians().cos(),
             outer_cut_off: outer_cut_off.to_radians().cos(),
+
+            constant: 1.0,
+            linear: 0.09,
+            quadratic: 0.032,
         })
     }
 }

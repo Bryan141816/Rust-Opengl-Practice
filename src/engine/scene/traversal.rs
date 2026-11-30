@@ -26,13 +26,15 @@ impl SceneTraversal {
     where
         F: FnMut(&Node, Mat4),
     {
-        let Some(node) = scene.nodes.get(&node_id) else {
+        let Some(node_ref) = scene.nodes.get(&node_id) else {
             return;
         };
 
+        let node = node_ref.borrow();
+
         let world_transform = parent_transform * node.transform.to_matrix();
 
-        callback(node, world_transform);
+        callback(&node, world_transform);
 
         for child_id in &node.children {
             Self::traverse_node(

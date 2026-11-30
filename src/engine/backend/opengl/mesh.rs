@@ -2,6 +2,7 @@ use glow::HasContext;
 
 use crate::engine::scene::resources::Mesh;
 
+#[derive(Debug)]
 pub struct OpenGLMesh {
     pub vao: glow::NativeVertexArray,
     pub vbo: glow::NativeBuffer,
@@ -15,7 +16,7 @@ impl OpenGLMesh {
         mesh: &Mesh,
     ) -> Result<Self, String> {
         // Flatten the Vertex structs into GPU-friendly float data.
-        let mut vertex_data: Vec<f32> = Vec::with_capacity(mesh.vertices.len() * 8);
+        let mut vertex_data: Vec<f32> = Vec::with_capacity(mesh.vertices.len() * 12);
 
         for vertex in &mesh.vertices {
             vertex_data.extend_from_slice(&[
@@ -29,6 +30,11 @@ impl OpenGLMesh {
 
                 vertex.tex_coords.x,
                 vertex.tex_coords.y,
+
+                vertex.tangent.x,
+                vertex.tangent.y,
+                vertex.tangent.z,
+                vertex.tangent.w,
             ]);
         }
 
@@ -64,7 +70,7 @@ impl OpenGLMesh {
                 glow::STATIC_DRAW,
             );
     
-            let stride = (8 * std::mem::size_of::<f32>()) as i32;
+            let stride = (12 * std::mem::size_of::<f32>()) as i32;
     
             // Position (location = 0)
             gl.enable_vertex_attrib_array(0);
@@ -97,6 +103,17 @@ impl OpenGLMesh {
                 false,
                 stride,
                 (6 * std::mem::size_of::<f32>()) as i32,
+            );
+
+            // Tangent (location = 3)
+            gl.enable_vertex_attrib_array(3);
+            gl.vertex_attrib_pointer_f32(
+                3,
+                4,
+                glow::FLOAT,
+                false,
+                stride,
+                (8 * std::mem::size_of::<f32>()) as i32,
             );
     
             // Unbind VAO
